@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1b5e20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>麻将记账本</title>
+<style>
+:root {
+  --green: #1b5e20;
+  --green-light: #4caf50;
+  --green-bg: #e8f5e9;
+  --red: #c62828;
+  --red-bg: #ffebee;
+  --gold: #f9a825;
+  --gold-bg: #fff8e1;
+  --bg: #f5f5f5;
+  --card: #ffffff;
+  --text: #212121;
+  --text-sec: #757575;
+  --border: #e0e0e0;
+  --shadow: 0 2px 8px rgba(0,0,0,.1);
+  --radius: 12px;
+  --nav-h: 64px;
+  --header-h: 56px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+  background: var(--bg); color: var(--text); font-size: 15px;
+  min-height: 100dvh; overflow: hidden;
+  padding-bottom: calc(var(--nav-h) + var(--safe-bottom));
+}
+/* Header */
+.header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: var(--header-h);
+  background: linear-gradient(135deg, #1b5e20, #2e7d32);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; letter-spacing: 1px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+.header-dot { color: var(--gold); margin: 0 4px; }
+
+/* Tab Content */
+.page {
+  display: none; padding: calc(var(--header-h) + 12px) 12px 12px;
+  height: 100dvh; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.page.active { display: block; }
+
+/* Bottom Nav */
+.nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  height: calc(var(--nav-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: #fff;
+  display: flex; align-items: stretch;
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -2px 8px rgba(0,0,0,.06);
+}
+.nav-item {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 2px; font-size: 11px; color: var(--text-sec);
+  cursor: pointer; transition: .15s;
+  border: none; background: none; padding: 4px 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+.nav-item:active { opacity: .6; }
+.nav-item .icon { font-size: 24px; line-height: 1; }
+.nav-item.active { color: var(--green); }
+.nav-item.active .icon { transform: scale(1.1); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; padding: 10px 20px; border: none; border-radius: 8px;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: .15s; touch-action: manipulation;
+}
+.btn:active { opacity: .7; transform: scale(.97); }
+.btn-primary { background: var(--green); color: #fff; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-outline {
+  background: transparent; border: 1.5px solid var(--green); color: var(--green);
+}
+.btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+
+/* Form */
+.form-group { margin-bottom: 14px; }
+.form-label {
+  display: block; font-size: 13px; font-weight: 600; color: var(--text-sec);
+  margin-bottom: 6px;
+}
+.form-input, .form-select, .form-textarea {
+  width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+  border-radius: 8px; font-size: 15px; font-family: inherit;
+  background: #fff; transition: .2s; outline: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--green); box-shadow: 0 0 0 3px rgba(76,175,80,.15);
+}
+.form-textarea { resize: vertical; min-height: 60px; }
+.form-row { display: flex; gap: 10px; }
+.form-row > * { flex: 1; }
+.form-actions { display: flex; gap: 10px; margin-top: 18px; }
+.form-actions .btn { flex: 1; }
+
+/* Card */
+.card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 14px 16px;
+  margin-bottom: 10px; position: relative;
+}
+
+/* Record Card */
+.record { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.record-date {
+  text-align: center; min-width: 44px;
+  font-size: 11px; color: var(--text-sec); line-height: 1.3;
+}
+.record-date .d { font-size: 20px; font-weight: 700; color: var(--text); }
+.record-info { flex: 1; min-width: 0; }
+.record-info .note {
+  font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.record-amount {
+  font-size: 20px; font-weight: 800; text-align: right;
+  min-width: 70px; white-space: nowrap;
+}
+.record-amount.win { color: var(--red); }
+.record-amount.lose { color: var(--green); }
+.record-actions {
+  display: none; gap: 6px; position: absolute; right: 12px; top: 50%;
+  transform: translateY(-50%); background: var(--card);
+  padding-left: 8px;
+}
+.record-card { overflow: hidden; }
+.record-card.swiping .record-info, .record-card.swiping .record-date { opacity: .4; }
+.record-card.swiping .record-actions { display: flex; }
+
+/* Month/Year Summary */
+.stat-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 10px;
+}
+.stat-row {
+  display: flex; justify-content: space-between; padding: 8px 0;
+  border-bottom: 1px solid #f0f0f0; font-size: 14px;
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-row .label { color: var(--text-sec); }
+.stat-row .value { font-weight: 700; }
+.stat-row .value.win { color: var(--red); }
+.stat-row .value.lose { color: var(--green); }
+
+.stat-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  margin-bottom: 10px;
+}
+.stat-box {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 14px; text-align: center;
+}
+.stat-box .num {
+  font-size: 28px; font-weight: 800; margin-top: 4px;
+}
+.stat-box .num.win { color: var(--red); }
+.stat-box .num.lose { color: var(--green); }
+.stat-box .num.neutral { color: var(--gold); }
+.stat-box .label { font-size: 12px; color: var(--text-sec); }
+
+/* Chart bar */
+.chart-bar-wrap { margin: 12px 0 6px; }
+.chart-bar-label {
+  display: flex; justify-content: space-between;
+  font-size: 12px; margin-bottom: 4px;
+}
+.chart-bar-track {
+  height: 22px; background: #f0f0f0; border-radius: 11px;
+  overflow: hidden; position: relative;
+}
+.chart-bar-fill {
+  height: 100%; border-radius: 11px; transition: width .6s ease;
+}
+.chart-bar-fill.win { background: linear-gradient(90deg, #e53935, #ef5350); }
+.chart-bar-fill.lose { background: linear-gradient(90deg, #43a047, #66bb6a); }
+
+/* Month picker */
+.picker-bar {
+  display: flex; align-items: center; justify-content: center;
+  gap: 16px; margin-bottom: 14px; font-size: 16px; font-weight: 700;
+}
+.picker-bar .arrow {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1.5px solid var(--border); background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 18px; font-weight: 700;
+  touch-action: manipulation;
+}
+.picker-bar .arrow:active { background: var(--green-bg); }
+
+/* Year selector */
+.year-list, .month-list { display: grid; gap: 10px; grid-template-columns: 1fr; }
+.year-item, .month-item {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center;
+  transition: .15s;
+}
+.year-item:active, .month-item:active { background: var(--green-bg); }
+.year-item .title, .month-item .title { font-size: 16px; font-weight: 600; }
+.year-item .summary, .month-item .summary { font-size: 14px; }
+.year-item .summary.win, .month-item .summary.win { color: var(--red); }
+
+/* Stats detail section */
+.stats-detail { margin-top: 12px; }
+.stats-detail .detail-title {
+  font-size: 14px; font-weight: 600; color: var(--text-sec);
+  margin-bottom: 8px;
+}
+.records-mini { list-style: none; }
+.records-mini li {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px;
+}
+.records-mini li:last-child { border: none; }
+.records-mini .amt {
+  font-weight: 700;
+}
+.records-mini .amt.win { color: var(--red); }
+.records-mini .amt.lose { color: var(--green); }
+
+/* Delete confirm */
+.delete-overlay {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,.5);
+  justify-content: center; align-items: center; padding: 20px;
+}
+.delete-overlay.show { display: flex; }
+.delete-dialog {
+  background: #fff; border-radius: var(--radius); padding: 24px;
+  max-width: 320px; width: 100%; text-align: center;
+}
+.delete-dialog h3 { margin-bottom: 8px; }
+.delete-dialog p { color: var(--text-sec); font-size: 14px; margin-bottom: 16px; }
+.delete-dialog .btn-group { display: flex; gap: 10px; }
+.delete-dialog .btn-group .btn { flex: 1; }
+
+/* Empty state */
+.empty {
+  text-align: center; padding: 60px 20px; color: var(--text-sec);
+}
+.empty .icon { font-size: 64px; margin-bottom: 12px; }
+.empty h3 { font-size: 16px; margin-bottom: 6px; color: var(--text); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: calc(var(--nav-h) + 20px + var(--safe-bottom));
+  left: 50%; transform: translateX(-50%); z-index: 300;
+  background: #323232; color: #fff; padding: 10px 24px;
+  border-radius: 8px; font-size: 14px; font-weight: 500;
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+  white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.3);
+}
+.toast.show { opacity: 1; }
+
+/* Scrollbar */
+.page::-webkit-scrollbar { width: 4px; }
+.page::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Animation */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page.active .record-card,
+.page.active .stat-card,
+.page.active .stat-box,
+.page.active .year-item,
+.page.active .month-item { animation: slideUp .3s ease both; }
+.page.active .record-card:nth-child(2) { animation-delay: .03s; }
+.page.active .record-card:nth-child(3) { animation-delay: .06s; }
+.page.active .record-card:nth-child(4) { animation-delay: .09s; }
+.page.active .record-card:nth-child(5) { animation-delay: .12s; }
+.page.active .record-card:nth-child(6) { animation-delay: .15s; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --card: #1e1e1e;
+    --text: #e0e0e0;
+    --text-sec: #9e9e9e;
+    --border: #333;
+    --green-bg: #1b3d1e;
+    --red-bg: #3d1b1b;
+    --shadow: 0 2px 8px rgba(0,0,0,.3);
+  }
+  .nav { background: #1e1e1e; border-color: #333; }
+  .form-input, .form-select, .form-textarea {
+    background: #2a2a2a; border-color: #444; color: #e0e0e0;
+  }
+  .picker-bar .arrow { background: #2a2a2a; border-color: #444; color: #e0e0e0; }
+  .delete-dialog { background: #1e1e1e; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">🀄<span class="header-dot">·</span>麻将记账本</div>
+
+<!-- Page: 记录 -->
+<div id="pageRecords" class="page active"></div>
+
+<!-- Page: 添加 -->
+<div id="pageAdd" class="page">
+  <div class="card" style="padding:20px">
+    <div class="form-group">
+      <label class="form-label">📅 日期</label>
+      <input id="addDate" type="date" class="form-input">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">💰 输赢金额</label>
+        <input id="addAmount" type="number" class="form-input" placeholder="正=赢 负=输" step="0.01">
+      </div>
+      <div class="form-group">
+        <label class="form-label">🏷️ 类型</label>
+        <select id="addType" class="form-select">
+          <option value="麻将">🀄 麻将</option>
+          <option value="川麻">🀄 四川麻将</option>
+          <option value="血战">🀄 血战到底</option>
+          <option value="广东麻将">🀄 广东麻将</option>
+          <option value="其他">🎲 其他</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">📝 备注（可选）</label>
+      <textarea id="addNote" class="form-textarea" placeholder="手气如何？有什么趣事？" rows="2"></textarea>
+    </div>
+    <div class="form-actions">
+      <button id="addSubmit" class="btn btn-primary">✅ 保存记录</button>
+      <button id="addClear" class="btn btn-outline">🔄 重置</button>
+    </div>
+  </div>
+</div>
+
+<!-- Page: 月统计 -->
+<div id="pageMonth" class="page">
+  <div class="picker-bar">
+    <button class="arrow" id="monthPrev">‹</button>
+    <span id="monthLabel">2024年1月</span>
+    <button class="arrow" id="monthNext">›</button>
+  </div>
+  <div id="monthContent"></div>
+</div>
+
+<!-- Page: 年统计 -->
+<div id="pageYear" class="page">
+  <div class="picker-bar">
+    <button class="arrow" id="yearPrev">‹</button>
+    <span id="yearLabel">2024年</span>
+    <button class="arrow" id="yearNext">›</button>
+  </div>
+  <div id="yearContent"></div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="nav">
+  <button class="nav-item active" data-tab="records">
+    <span class="icon">📋</span>记录
+  </button>
+  <button class="nav-item" data-tab="add">
+    <span class="icon">➕</span>添加
+  </button>
+  <button class="nav-item" data-tab="month">
+    <span class="icon">📊</span>月统计
+  </button>
+  <button class="nav-item" data-tab="year">
+    <span class="icon">📈</span>年统计
+  </button>
+</nav>
+
+<!-- Delete Confirmation -->
+<div class="delete-overlay" id="deleteOverlay">
+  <div class="delete-dialog">
+    <h3>🗑️ 确认删除</h3>
+    <p id="deleteHint">确定要删除这条记录吗？</p>
+    <div class="btn-group">
+      <button class="btn btn-outline" id="deleteCancel">取消</button>
+      <button class="btn btn-danger" id="deleteConfirm">删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== DATA LAYER ====================
+const STORAGE_KEY = 'mahjong_records';
+let records = [];
+let deleteTarget = null;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    records = raw ? JSON.parse(raw) : [];
+  } catch { records = []; }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+}
+
+function genId() {
+  return Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+}
+
+function addRecord(data) {
+  const r = { id: genId(), createdAt: Date.now(), ...data };
+  records.push(r);
+  save();
+  return r;
+}
+
+function updateRecord(id, data) {
+  const i = records.findIndex(r => r.id === id);
+  if (i === -1) return null;
+  records[i] = { ...records[i], ...data };
+  save();
+  return records[i];
+}
+
+function deleteRecord(id) {
+  records = records.filter(r => r.id !== id);
+  save();
+}
+
+function getRecords({ year, month, sort = 'desc' } = {}) {
+  let list = [...records];
+  if (year != null) {
+    list = list.filter(r => new Date(r.date).getFullYear() === year);
+  }
+  if (month != null) {
+    list = list.filter(r => {
+      const d = new Date(r.date);
+      return d.getFullYear() === year && d.getMonth() + 1 === month;
+    });
+  }
+  list.sort((a, b) => sort === 'desc'
+    ? (b.date + b.id).localeCompare(a.date + a.id)
+    : (a.date + a.id).localeCompare(b.date + b.id));
+  return list;
+}
+
+function getYears() {
+  const years = new Set(records.map(r => new Date(r.date).getFullYear()));
+  return [...years].sort((a, b) => b - a);
+}
+
+function getMonths(year) {
+  const months = new Set(
+    records.filter(r => new Date(r.date).getFullYear() === year)
+      .map(r => new Date(r.date).getMonth() + 1)
+  );
+  return [...months].sort((a, b) => b - a);
+}
+
+function statSum(list) {
+  return list.reduce((s, r) => s + Number(r.amount), 0);
+}
+
+function statWinCount(list) {
+  return list.filter(r => Number(r.amount) > 0).length;
+}
+
+function statLoseCount(list) {
+  return list.filter(r => Number(r.amount) < 0).length;
+}
+
+function statDrawCount(list) {
+  return list.filter(r => Number(r.amount) === 0).length;
+}
+
+function fmtMoney(v) {
+  if (v === undefined || v === null) return '';
+  const n = Number(v);
+  const s = Math.abs(n).toFixed(0);
+  // Use comma formatting
+  const parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (n >= 0 ? '+' : '-') + '¥' + parts.join('.');
+}
+
+function fmtDate(str) {
+  const d = new Date(str);
+  const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  return {
+    month: d.getMonth() + 1,
+    day: d.getDate(),
+    weekday: weekdays[d.getDay()],
+    full: `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
+  };
+}
+
+// ==================== TOAST ====================
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ==================== TAB NAVIGATION ====================
+const tabs = ['records', 'add', 'month', 'year'];
+let currentTab = 'records';
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  document.querySelector(`.nav-item[data-tab="${tab}"]`).classList.add('active');
+  // Refresh content
+  if (tab === 'records') renderRecords();
+  else if (tab === 'month') renderMonth();
+  else if (tab === 'year') renderYear();
+}
+
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+// ==================== RECORDS PAGE ====================
+let editingId = null;
+let swipingCard = null;
+
+function renderRecords() {
+  const container = document.getElementById('pageRecords');
+  const list = getRecords({ sort: 'desc' });
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div class="empty">
+        <div class="icon">🀄</div>
+        <h3>还没有记录</h3>
+        <p style="color:var(--text-sec);font-size:13px">点击下方「添加」开始记账吧！</p>
+      </div>
+    `;
+    return;
+  }
+
+  // Summary bar
+  const total = statSum(list);
+  const winN = statWinCount(list);
+  const loseN = statLoseCount(list);
+  const totalGames = list.length;
+
+  let html = `
+    <div class="stat-grid" style="animation:none">
+      <div class="stat-box">
+        <div class="label">总场次</div>
+        <div class="num neutral">${totalGames}</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">净盈亏</div>
+        <div class="num ${total > 0 ? 'win' : total < 0 ? 'lose' : 'neutral'}">${fmtMoney(total)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">赢</div>
+        <div class="num win">${winN}</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">输</div>
+        <div class="num lose">${loseN}</div>
+      </div>
+    </div>
+    <div style="margin-bottom:10px;font-size:13px;color:var(--text-sec)">
+      共 ${totalGames} 条记录，点击可编辑，长按/左滑可删除
+    </div>
+  `;
+
+  // Records
+  list.forEach(r => {
+    const d = fmtDate(r.date);
+    const amt = Number(r.amount);
+    const cls = amt > 0 ? 'win' : amt < 0 ? 'lose' : '';
+    html += `
+      <div class="card record-card" data-id="${r.id}" data-amount="${r.amount}">
+        <div class="record" data-id="${r.id}">
+          <div class="record-date">
+            <div class="d">${d.day}</div>
+            <div>${d.month}月</div>
+            <div>周${d.weekday}</div>
+          </div>
+          <div class="record-info">
+            <div class="note">${escHtml(r.note || '')}${r.type ? ' · ' + escHtml(r.type) : ''}</div>
+          </div>
+          <div class="record-amount ${cls}">${fmtMoney(amt)}</div>
+        </div>
+        <div class="record-actions">
+          <button class="btn btn-sm btn-outline" data-edit="${r.id}">✏️ 编辑</button>
+          <button class="btn btn-sm btn-danger" data-delete="${r.id}">🗑️</button>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+
+  // Event listeners
+  container.querySelectorAll('.record').forEach(el => {
+    // Click to edit
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.record-actions')) return;
+      const id = el.dataset.id;
+      startEdit(id);
+    });
+    // Long press to delete
+    let pressTimer = null;
+    el.addEventListener('touchstart', () => {
+      pressTimer = setTimeout(() => {
+        const id = el.dataset.id;
+        showDeleteDialog(id);
+      }, 600);
+    }, { passive: true });
+    el.addEventListener('touchend', () => clearTimeout(pressTimer), { passive: true });
+    el.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
+  });
+
+  // Edit buttons in swipe
+  container.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      startEdit(btn.dataset.edit);
+    });
+  });
+
+  // Delete buttons in swipe
+  container.querySelectorAll('[data-delete]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showDeleteDialog(btn.dataset.delete);
+    });
+  });
+
+  // Swipe to reveal actions
+  let startX = 0, currentX = 0, isDragging = false;
+  container.querySelectorAll('.record-card').forEach(card => {
+    card.addEventListener('touchstart', (e) => {
+      if (e.target.closest('.record-actions')) return;
+      startX = e.touches[0].clientX;
+      isDragging = true;
+    }, { passive: true });
+    card.addEventListener('touchmove', (e) => {
+      if (!isDragging) return;
+      currentX = e.touches[0].clientX;
+      const diff = startX - currentX;
+      if (diff > 30) {
+        card.classList.add('swiping');
+        isDragging = false; // one-shot
+      }
+    }, { passive: true });
+    card.addEventListener('touchend', () => {
+      isDragging = false;
+    }, { passive: true });
+  });
+
+  // Close swipe on tap outside
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.record-card')) {
+      document.querySelectorAll('.record-card.swiping').forEach(c => c.classList.remove('swiping'));
+    }
+  });
+}
+
+function escHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ==================== ADD/EDIT PAGE ====================
+function resetAddForm() {
+  editingId = null;
+  document.getElementById('addDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('addAmount').value = '';
+  document.getElementById('addType').value = '麻将';
+  document.getElementById('addNote').value = '';
+  document.getElementById('addSubmit').textContent = '✅ 保存记录';
+}
+
+function startEdit(id) {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+  editingId = id;
+  document.getElementById('addDate').value = r.date;
+  document.getElementById('addAmount').value = r.amount;
+  document.getElementById('addType').value = r.type || '麻将';
+  document.getElementById('addNote').value = r.note || '';
+  document.getElementById('addSubmit').textContent = '📝 更新记录';
+  switchTab('add');
+}
+
+document.getElementById('addSubmit').addEventListener('click', () => {
+  const date = document.getElementById('addDate').value;
+  const amount = parseFloat(document.getElementById('addAmount').value);
+  const type = document.getElementById('addType').value;
+  const note = document.getElementById('addNote').value.trim();
+
+  if (!date) { showToast('请选择日期'); return; }
+  if (isNaN(amount)) { showToast('请输入金额'); return; }
+  const data = { date, amount, type, note };
+
+  if (editingId) {
+    updateRecord(editingId, data);
+    showToast('✅ 记录已更新');
+    editingId = null;
+  } else {
+    addRecord(data);
+    showToast('✅ 记录已保存');
+  }
+
+  resetAddForm();
+  switchTab('records');
+});
+
+document.getElementById('addClear').addEventListener('click', resetAddForm);
+
+// Set default date
+resetAddForm();
+
+// ==================== DELETE DIALOG ====================
+function showDeleteDialog(id) {
+  deleteTarget = id;
+  const r = records.find(x => x.id === id);
+  const hint = document.getElementById('deleteHint');
+  if (r) {
+    const d = fmtDate(r.date);
+    hint.textContent = `确定要删除 ${d.full} ${fmtMoney(r.amount)} 的记录吗？`;
+  }
+  document.getElementById('deleteOverlay').classList.add('show');
+}
+
+document.getElementById('deleteConfirm').addEventListener('click', () => {
+  if (deleteTarget) {
+    deleteRecord(deleteTarget);
+    deleteTarget = null;
+    document.getElementById('deleteOverlay').classList.remove('show');
+    showToast('🗑️ 记录已删除');
+    renderRecords();
+    if (currentTab === 'month') renderMonth();
+    if (currentTab === 'year') renderYear();
+  }
+});
+
+document.getElementById('deleteCancel').addEventListener('click', () => {
+  deleteTarget = null;
+  document.getElementById('deleteOverlay').classList.remove('show');
+});
+
+document.getElementById('deleteOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    deleteTarget = null;
+    document.getElementById('deleteOverlay').classList.remove('show');
+  }
+});
+
+// ==================== MONTH STATS ====================
+let monthYear = new Date().getFullYear();
+let monthMonth = new Date().getMonth() + 1;
+
+function updateMonthLabel() {
+  document.getElementById('monthLabel').textContent = `${monthYear}年${monthMonth}月`;
+}
+
+function renderMonth() {
+  updateMonthLabel();
+  const container = document.getElementById('monthContent');
+  const list = getRecords({ year: monthYear, month: monthMonth, sort: 'desc' });
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div class="empty">
+        <div class="icon">📅</div>
+        <h3>${monthYear}年${monthMonth}月暂无记录</h3>
+      </div>
+    `;
+    return;
+  }
+
+  const total = statSum(list);
+  const winN = statWinCount(list);
+  const loseN = statLoseCount(list);
+  const drawN = statDrawCount(list);
+  const totalGames = list.length;
+  const maxAmt = Math.max(...list.map(r => Math.abs(r.amount)), 1);
+
+  let html = `
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="label">场次</div>
+        <div class="num neutral">${totalGames}</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">净盈亏</div>
+        <div class="num ${total > 0 ? 'win' : total < 0 ? 'lose' : 'neutral'}">${fmtMoney(total)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">赢</div>
+        <div class="num win">${winN}</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">输</div>
+        <div class="num lose">${loseN}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><span class="label">📊 胜率</span><span class="value">${totalGames ? (winN / totalGames * 100).toFixed(1) : 0}%</span></div>
+      <div class="stat-row"><span class="label">🏆 最大赢</span><span class="value win">${fmtMoney(Math.max(...list.map(r => r.amount), 0))}</span></div>
+      <div class="stat-row"><span class="label">😅 最大输</span><span class="value lose">${fmtMoney(Math.min(...list.map(r => r.amount), 0))}</span></div>
+      <div class="stat-row"><span class="label">📈 平均每场</span><span class="value ${total > 0 ? 'win' : total < 0 ? 'lose' : ''}">${fmtMoney(total / totalGames)}</span></div>
+    </div>
+  `;
+
+  // Bar chart
+  html += `<div class="stat-card"><div class="detail-title">📊 每日盈亏</div>`;
+  const dailyMap = {};
+  list.forEach(r => {
+    if (!dailyMap[r.date]) dailyMap[r.date] = 0;
+    dailyMap[r.date] += Number(r.amount);
+  });
+  const sortedDays = Object.keys(dailyMap).sort();
+  const maxDay = Math.max(...Object.values(dailyMap).map(v => Math.abs(v)), 1);
+  sortedDays.forEach(date => {
+    const amt = dailyMap[date];
+    const d = fmtDate(date);
+    const pct = Math.abs(amt) / maxDay * 100;
+    const isWin = amt > 0;
+    html += `
+      <div class="chart-bar-wrap">
+        <div class="chart-bar-label">
+          <span>${d.month}/${d.day} 周${d.weekday}</span>
+          <span style="font-weight:700;color:${isWin ? 'var(--red)' : 'var(--green)'}">${fmtMoney(amt)}</span>
+        </div>
+        <div class="chart-bar-track">
+          <div class="chart-bar-fill ${isWin ? 'win' : 'lose'}" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  });
+  html += `</div>`;
+
+  // Detail list
+  html += `<div class="stat-card"><div class="detail-title">📋 详细记录</div><ul class="records-mini">`;
+  list.forEach(r => {
+    const d = fmtDate(r.date);
+    const amt = Number(r.amount);
+    html += `
+      <li>
+        <span>${d.month}/${d.day}</span>
+        <span class="amt ${amt > 0 ? 'win' : amt < 0 ? 'lose' : ''}">${fmtMoney(amt)}</span>
+      </li>
+    `;
+  });
+  html += `</ul></div>`;
+
+  container.innerHTML = html;
+}
+
+document.getElementById('monthPrev').addEventListener('click', () => {
+  monthMonth--;
+  if (monthMonth < 1) { monthMonth = 12; monthYear--; }
+  renderMonth();
+});
+document.getElementById('monthNext').addEventListener('click', () => {
+  monthMonth++;
+  if (monthMonth > 12) { monthMonth = 1; monthYear++; }
+  renderMonth();
+});
+
+// ==================== YEAR STATS ====================
+let statYear = new Date().getFullYear();
+
+function updateYearLabel() {
+  document.getElementById('yearLabel').textContent = `${statYear}年`;
+}
+
+function renderYear() {
+  updateYearLabel();
+  const container = document.getElementById('yearContent');
+  const availYears = getYears();
+
+  // Check if this year has data
+  const allRecordsYear = getRecords({ year: statYear, sort: 'desc' });
+
+  if (availYears.length === 0) {
+    container.innerHTML = `
+      <div class="empty">
+        <div class="icon">📈</div>
+        <h3>暂无数据</h3>
+        <p style="color:var(--text-sec);font-size:13px">添加一些记录后就能看到统计啦</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (allRecordsYear.length === 0) {
+    container.innerHTML = `
+      <div class="empty">
+        <div class="icon">📅</div>
+        <h3>${statYear}年暂无记录</h3>
+      </div>
+    `;
+    return;
+  }
+
+  const total = statSum(allRecordsYear);
+  const winN = statWinCount(allRecordsYear);
+  const loseN = statLoseCount(allRecordsYear);
+  const drawN = statDrawCount(allRecordsYear);
+  const totalGames = allRecordsYear.length;
+  const months = getMonths(statYear);
+
+  let html = `
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="label">总场次</div>
+        <div class="num neutral">${totalGames}</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">年度盈亏</div>
+        <div class="num ${total > 0 ? 'win' : total < 0 ? 'lose' : 'neutral'}">${fmtMoney(total)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">赢</div>
+        <div class="num win">${winN}</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">输</div>
+        <div class="num lose">${loseN}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><span class="label">📊 胜率</span><span class="value">${totalGames ? (winN / totalGames * 100).toFixed(1) : 0}%</span></div>
+      <div class="stat-row"><span class="label">🏆 最大单次赢</span><span class="value win">${fmtMoney(Math.max(...allRecordsYear.map(r => r.amount), 0))}</span></div>
+      <div class="stat-row"><span class="label">😅 最大单次输</span><span class="value lose">${fmtMoney(Math.min(...allRecordsYear.map(r => r.amount), 0))}</span></div>
+      <div class="stat-row"><span class="label">📈 月均盈亏</span><span class="value ${total > 0 ? 'win' : total < 0 ? 'lose' : ''}">${fmtMoney(total / (months.length || 1))}</span></div>
+    </div>
+  `;
+
+  // Monthly bar chart
+  html += `<div class="stat-card"><div class="detail-title">📊 月度盈亏</div>`;
+  const monthStats = months.sort((a, b) => a - b);
+  const maxMonth = Math.max(...monthStats.map(m => {
+    const list = getRecords({ year: statYear, month: m });
+    return Math.abs(statSum(list));
+  }), 1);
+
+  monthStats.forEach(m => {
+    const list = getRecords({ year: statYear, month: m });
+    const mTotal = statSum(list);
+    const pct = Math.abs(mTotal) / maxMonth * 100;
+    const isWin = mTotal > 0;
+    html += `
+      <div class="chart-bar-wrap">
+        <div class="chart-bar-label">
+          <span>${m}月（${list.length}场）</span>
+          <span style="font-weight:700;color:${isWin ? 'var(--red)' : 'var(--green)'}">${fmtMoney(mTotal)}</span>
+        </div>
+        <div class="chart-bar-track">
+          <div class="chart-bar-fill ${isWin ? 'win' : 'lose'}" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  });
+  html += `</div>`;
+
+  // Type breakdown
+  const typeMap = {};
+  allRecordsYear.forEach(r => {
+    const t = r.type || '未分类';
+    if (!typeMap[t]) typeMap[t] = { count: 0, total: 0 };
+    typeMap[t].count++;
+    typeMap[t].total += Number(r.amount);
+  });
+  const typesSorted = Object.entries(typeMap).sort((a, b) => b[1].count - a[1].count);
+  html += `<div class="stat-card"><div class="detail-title">🏷️ 类型分布</div>`;
+  typesSorted.forEach(([type, st]) => {
+    html += `
+      <div class="stat-row">
+        <span class="label">${type}</span>
+        <span>${st.count}场 / <span class="value ${st.total > 0 ? 'win' : st.total < 0 ? 'lose' : ''}">${fmtMoney(st.total)}</span></span>
+      </div>
+    `;
+  });
+  html += `</div>`;
+
+  // Year comparison
+  if (availYears.length > 1) {
+    html += `<div class="stat-card"><div class="detail-title">📊 历年对比</div>`;
+    availYears.forEach(y => {
+      const list = getRecords({ year: y });
+      const yTotal = statSum(list);
+      const isActive = y === statYear;
+      html += `
+        <div class="stat-row" style="${isActive ? 'background:var(--green-bg);border-radius:6px;padding:8px' : ''}">
+          <span class="label">${y}年（${list.length}场）</span>
+          <span class="value ${yTotal > 0 ? 'win' : yTotal < 0 ? 'lose' : ''}">${fmtMoney(yTotal)}</span>
+        </div>
+      `;
+    });
+    html += `</div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+document.getElementById('yearPrev').addEventListener('click', () => {
+  statYear--;
+  renderYear();
+});
+document.getElementById('yearNext').addEventListener('click', () => {
+  statYear++;
+  renderYear();
+});
+
+// ==================== INIT ====================
+load();
+
+// Listen for storage changes from other tabs
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY) {
+    load();
+    if (currentTab === 'records') renderRecords();
+    else if (currentTab === 'month') renderMonth();
+    else if (currentTab === 'year') renderYear();
+  }
+});
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// Initial render
+renderRecords();
+
+// Auto-sync month/year to latest data
+const latestYear = getYears();
+if (latestYear.length > 0) {
+  monthYear = latestYear[0];
+  statYear = latestYear[0];
+  const latestMonths = getMonths(latestYear[0]);
+  if (latestMonths.length > 0) monthMonth = latestMonths[0];
+}
+</script>
+</body>
+</html>
